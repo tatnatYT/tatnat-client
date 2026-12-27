@@ -36,7 +36,7 @@ import com.tatnat.client.util.KeyCodes;
  * highlight, your account) and a content area (page title, search, header actions, category
  * tabs and a grid or list of mod cards). Clicking a card opens that mod's settings in place.
  * Everything is drawn in real pixels, laid out for 1920x1080 and scaled by {@link Ui}. The
- * window fades in and rises, cards cascade in, and toggles, hovers and indicators all glide.
+ * window fades in, and toggles, hovers and indicators glide.
  */
 public class ClickGuiScreen implements UiScreen {
 	private static final String YOUTUBE = "https://www.youtube.com/@tatnatmc";
@@ -91,21 +91,6 @@ public class ClickGuiScreen implements UiScreen {
 	}
 
 	private final List<Hit> hits = new ArrayList<>();
-
-	/** When the menu opened, for the backdrop and border animations. */
-	private final long born = System.nanoTime();
-	/** Click ripples: {x, y, start seconds}. */
-	private final List<double[]> ripples = new ArrayList<>();
-	/** Twinkling stars on the backdrop: {x, y (0..1), phase, speed}. */
-	private static final float[][] STARS = new float[46][];
-	static {
-		java.util.Random r = new java.util.Random(7);
-		for (int i = 0; i < STARS.length; i++) STARS[i] = new float[] {r.nextFloat(), r.nextFloat(), r.nextFloat(), 0.6f + r.nextFloat() * 1.6f};
-	}
-
-	private double seconds() {
-		return (System.nanoTime() - born) / 1e9;
-	}
 
 	public ClickGuiScreen() {
 		open.animateTo(1f);
@@ -234,8 +219,6 @@ public class ClickGuiScreen implements UiScreen {
 	// Window layout in design pixels (1920x1080 reference, scaled by Ui).
 	private static final int WIN_W = 1160, WIN_H = 712, RAIL_W = 236, PAD = 32;
 
-	/** When the menu opened (cards fade in one after another from here). */
-	private final long openedAt = System.currentTimeMillis();
 	/** Sliding indicators: the sidebar highlight and the category pill. */
 	private float navY = -1, pillX = -1, pillW;
 	private double dt = 1 / 60.0;
@@ -268,20 +251,15 @@ public class ClickGuiScreen implements UiScreen {
 		double mx = Widgets.mouseX(), my = Widgets.mouseY();
 
 		int W = TatnatClient.game().windowWidth(), H = TatnatClient.game().windowHeight();
-		// Dim the world so the window stands out (darker towards the bottom).
-		RenderUtils.verticalGradient(g, 0, 0, W, H, 0x66050508, 0xB0050508);
-		drawBackdrop(g, W, H);
+		// Dim the world so the window stands out.
+		RenderUtils.rect(g, 0, 0, W, H, 0x99060709);
 
 		int ww = Ui.px(WIN_W), wh = Ui.px(WIN_H);
 		int wx = (W - ww) / 2, wy = (H - wh) / 2 + Math.round((1 - o) * Ui.px(14));
 		int wr = Ui.px(Theme.RADIUS_WINDOW);
-		RenderUtils.shadow(g, wx, wy, ww, wh, wr, 14, 0.6f);
+		RenderUtils.shadow(g, wx, wy, ww, wh, wr, 10, 0.4f);
 		RenderUtils.roundedGradient(g, wx, wy, ww, wh, wr, Theme.WINDOW_TOP, Theme.WINDOW_BOTTOM);
-		// A faint purple light in the top-left corner, behind the brand.
-		RenderUtils.glow(g, wx + Ui.px(120), wy + Ui.px(60), Ui.px(220), 0x188A63E8, 8);
 		RenderUtils.roundedOutline(g, wx, wy, ww, wh, wr, 1, Theme.BORDER);
-		RenderUtils.rect(g, wx + wr, wy + 1, wx + ww - wr, wy + 2, 0x14FFFFFF);
-		drawBorderComets(g, wx, wy, ww, wh, wr);
 
 		drawRail(g, wx, wy, Ui.px(RAIL_W), wh, mx, my);
 
@@ -292,87 +270,9 @@ public class ClickGuiScreen implements UiScreen {
 		else if (page == Page.ACCOUNTS) drawAccountsPage(g, cx, top, cw, bottom, mx, my);
 		else if (page == Page.PLUS) drawPlusPage(g, cx, top, cw, bottom, mx, my);
 		else drawSettingsPage(g, cx, top, cw, bottom, mx, my);
-		drawRipples(g);
 
 		RenderUtils.end(g);
 		RenderUtils.alpha = 1f;
-	}
-
-	/** Behind the window: a vignette, two slow aurora lights and twinkling stars. */
-	private void drawBackdrop(Gfx g, int W, int H) {
-		double t = Performance.animations() ? seconds() : 0;
-		RenderUtils.horizontalGradient(g, 0, 0, W / 4, H, 0x55000000, 0x00000000);
-		RenderUtils.horizontalGradient(g, W - W / 4, 0, W, H, 0x00000000, 0x55000000);
-		int r = Math.max(W, H) / 3;
-		RenderUtils.glow(g, (int) (W * (0.22 + 0.07 * Math.sin(t * 0.21))), (int) (H * (0.3 + 0.06 * Math.cos(t * 0.17))), r, 0x5A8A63E8, 10);
-		RenderUtils.glow(g, (int) (W * (0.78 + 0.06 * Math.cos(t * 0.19))), (int) (H * (0.72 + 0.05 * Math.sin(t * 0.23))), r, 0x484F6BFF, 10);
-		int big = Math.max(2, Ui.px(3)), small = Math.max(1, Ui.px(2));
-		for (float[] st : STARS) {
-			float tw = 0.5f + 0.5f * (float) Math.sin(t * st[3] + st[2] * 6.283f);
-			int a = Math.round(tw * tw * 170);
-			int sx = (int) (st[0] * W), sy = (int) (st[1] * H), sz = st[2] > 0.8f ? big : small;
-			RenderUtils.rect(g, sx, sy, sx + sz, sy + sz, Colors.argb(a, 233, 226, 255));
-		}
-	}
-
-	/** Two comets of light chasing each other around the window's edge. */
-	private void drawBorderComets(Gfx g, int x, int y, int w, int h, int r) {
-		if (!Performance.animations()) return;
-		double per = 2.0 * (w + h - 4 * r) + 2 * Math.PI * r;
-		double head = (seconds() * 0.12 % 1.0) * per;
-		comet(g, x, y, w, h, r, per, head);
-		comet(g, x, y, w, h, r, per, (head + per / 2) % per);
-	}
-
-	private void comet(Gfx g, int x, int y, int w, int h, int r, double per, double head) {
-		int n = 110, dot = Math.max(2, Ui.px(3)), step = Math.max(1, Ui.px(2));
-		for (int i = n - 1; i >= 0; i--) {
-			double d = head - i * step;
-			if (d < 0) d += per;
-			int[] p = edgePoint(x, y, w, h, r, d);
-			float f = 1f - i / (float) n;
-			int c = Colors.withAlpha(Colors.lerp(0xFF8A63E8, 0xFFF2EEFF, f * f), Math.round(235 * f * f));
-			RenderUtils.rect(g, p[0] - dot / 2, p[1] - dot / 2, p[0] - dot / 2 + dot, p[1] - dot / 2 + dot, c);
-		}
-		int[] hp = edgePoint(x, y, w, h, r, head);
-		RenderUtils.glow(g, hp[0], hp[1], Ui.px(20), 0x70B49CFF, 6);
-	}
-
-	/** The point at distance {@code d} along the rounded window outline, clockwise from the top-left. */
-	private static int[] edgePoint(int x, int y, int w, int h, int r, double d) {
-		double top = w - 2.0 * r, side = h - 2.0 * r, arc = Math.PI * r / 2;
-		double[][] arcs = {{x + w - r, y + r, -90}, {x + w - r, y + h - r, 0}, {x + r, y + h - r, 90}, {x + r, y + r, 180}};
-		double[] lens = {top, arc, side, arc, top, arc, side, arc};
-		int seg = 0;
-		while (seg < 7 && d > lens[seg]) d -= lens[seg++];
-		switch (seg) {
-			case 0: return new int[] {(int) (x + r + d), y};
-			case 2: return new int[] {x + w, (int) (y + r + d)};
-			case 4: return new int[] {(int) (x + w - r - d), y + h};
-			case 6: return new int[] {x, (int) (y + h - r - d)};
-			default: {
-				double[] a = arcs[seg / 2];
-				double ang = Math.toRadians(a[2] + 90 * Math.min(1, d / arc));
-				return new int[] {(int) Math.round(a[0] + r * Math.cos(ang)), (int) Math.round(a[1] + r * Math.sin(ang))};
-			}
-		}
-	}
-
-	/** Rings spreading out from where you clicked. */
-	private void drawRipples(Gfx g) {
-		double now = seconds();
-		for (int i = ripples.size() - 1; i >= 0; i--) {
-			double[] rp = ripples.get(i);
-			double p = (now - rp[2]) / 0.45;
-			if (p >= 1) {
-				ripples.remove(i);
-				continue;
-			}
-			float e = (float) (1 - Math.pow(1 - p, 3));
-			int rad = Ui.px(6) + Math.round(e * Ui.px(38));
-			int a = Math.round((float) ((1 - p) * (1 - p)) * 200);
-			RenderUtils.roundedOutline(g, (int) rp[0] - rad, (int) rp[1] - rad, rad * 2, rad * 2, rad, Math.max(1, Ui.px(2)), Colors.argb(a, 200, 184, 255));
-		}
 	}
 
 	/** Eases {@code from} towards {@code to}, time-based (same feel at any frame rate). */
@@ -387,46 +287,36 @@ public class ClickGuiScreen implements UiScreen {
 	private void drawRail(Gfx g, int x, int y, int w, int h, double mx, double my) {
 		int r = Ui.px(Theme.RADIUS_WINDOW);
 		RenderUtils.roundedRect(g, x, y, w, h, r, Theme.RAIL, true, false, true, false);
-		RenderUtils.rect(g, x + w - 1, y + Ui.px(20), x + w, y + h - Ui.px(20), Theme.BORDER);
+		RenderUtils.rect(g, x + w - 1, y + 1, x + w, y + h - 1, Theme.BORDER);
 
 		// Brand: the player's head (a multiple of 8 so the pixels stay square) and the wordmark.
 		int logo = Math.max(24, Ui.px(44) / 8 * 8);
 		int lx = x + Ui.px(24), ly = y + Ui.px(30);
-		float pulse = Performance.animations() ? 0.5f + 0.5f * (float) Math.sin(seconds() * 2.2) : 0.5f;
-		RenderUtils.glow(g, lx + logo / 2, ly + logo / 2, Math.round(logo * (1.05f + 0.25f * pulse)), Colors.argb(0x28 + Math.round(0x30 * pulse), 0x8A, 0x63, 0xE8), 7);
-		RenderUtils.roundedRect(g, lx - Ui.px(3), ly - Ui.px(3), logo + Ui.px(6), logo + Ui.px(6), Ui.px(8), 0x30FFFFFF);
 		g.logo(lx, ly, logo, Colors.fade(0xFFFFFFFF, RenderUtils.alpha));
 		int tx = lx + logo + Ui.px(14);
-		UIFont.HEADER.draw(g, "Eclipse", tx, ly - Ui.px(2), Theme.TEXT);
-		UIFont.TINY.draw(g, "C L I E N T", tx + Ui.px(1), ly + Ui.px(28), Theme.ACCENT);
+		UIFont.HEADER.drawMid(g, "Eclipse", tx, ly + logo / 2, Theme.TEXT);
 
-		UIFont.TINY.draw(g, "MENU", x + Ui.px(28), y + Ui.px(118), 0xFF6C6E76);
+		UIFont.TINY.draw(g, "MENU", x + Ui.px(28), y + Ui.px(108), 0xFF6D6B7A);
 		String[] labels = {"Mods", "HUD Editor", "Performance", "Settings", "Accounts", "Eclipse Plus"};
 		Icon[] icons = {Icon.GRID, Icon.MOVE, Icon.CHIP, Icon.GEAR, Icon.USER, Icon.CAPE};
-		int bx = x + Ui.px(14), bw = w - Ui.px(28), bh = Ui.px(46), step = bh + Ui.px(6), first = y + Ui.px(140);
+		int bx = x + Ui.px(14), bw = w - Ui.px(28), bh = Ui.px(42), step = bh + Ui.px(4), first = y + Ui.px(130);
 		int active = page == Page.MODS ? 0 : page == Page.PERFORMANCE ? 2 : page == Page.SETTINGS ? 3 : page == Page.PLUS ? 5 : 4;
 		navY = glide(navY, first + active * step);
 		int ny = Math.round(navY);
-		// The highlight: lit from the left, a glow behind the icon and a glowing bar.
-		RenderUtils.roundedRect(g, bx, ny, bw, bh, Ui.px(Theme.RADIUS_LARGE), 0x1C8A63E8);
-		RenderUtils.horizontalGradient(g, bx + Ui.px(4), ny + 1, bx + bw - Ui.px(Theme.RADIUS_LARGE), ny + bh - 1, 0x388A63E8, 0x008A63E8);
-		RenderUtils.roundedOutline(g, bx, ny, bw, bh, Ui.px(Theme.RADIUS_LARGE), 1, 0x30B49CFF);
-		RenderUtils.glow(g, bx + Ui.px(28), ny + bh / 2, Ui.px(24), 0x508A63E8, 6);
-		RenderUtils.glow(g, bx + Ui.px(2), ny + bh / 2, Ui.px(14), 0x70B49CFF, 5);
-		RenderUtils.roundedRect(g, bx, ny + bh / 2 - Ui.px(11), Math.max(2, Ui.px(4)), Ui.px(22), Math.max(1, Ui.px(2)), 0xFFB49CFF);
+		RenderUtils.roundedRect(g, bx, ny, bw, bh, Ui.px(Theme.RADIUS_LARGE), Theme.ACCENT);
 		for (int i = 0; i < labels.length; i++) {
 			int by = first + i * step;
 			boolean on = i == active;
 			boolean hover = !on && Performance.hoverEffects() && Widgets.inside(mx, my, bx, by, bw, bh);
 			if (hover) RenderUtils.roundedRect(g, bx, by, bw, bh, Ui.px(Theme.RADIUS_LARGE), 0x0DFFFFFF);
 			int col = on ? 0xFFFFFFFF : hover ? Theme.TEXT : Theme.TEXT_MUTED;
-			Icons.draw(g, icons[i], bx + Ui.px(28), by + bh / 2, Ui.px(20), on ? Theme.ACCENT : col);
+			Icons.draw(g, icons[i], bx + Ui.px(28), by + bh / 2, Ui.px(20), col);
 			UIFont.BODY.drawMid(g, labels[i], bx + Ui.px(52), by + bh / 2, col);
 			if (i == 0) {
 				String n = String.valueOf(enabledCount());
 				int pw = UIFont.TINY.width(n) + Ui.px(14), ph = Ui.px(20);
 				int px = bx + bw - pw - Ui.px(12), py = by + (bh - ph) / 2;
-				RenderUtils.roundedRect(g, px, py, pw, ph, ph / 2, on ? Theme.ACCENT : 0x1AFFFFFF);
+				RenderUtils.roundedRect(g, px, py, pw, ph, ph / 2, on ? 0x33FFFFFF : 0x14FFFFFF);
 				UIFont.TINY.drawCentered(g, n, px + pw / 2, py + (ph - UIFont.TINY.size()) / 2, 0xFFFFFFFF);
 			}
 			final int idx = i;
@@ -520,7 +410,7 @@ public class ClickGuiScreen implements UiScreen {
 			drawSearch(g, left - sw - Ui.px(4), top, sw, bs, mx, my);
 			int n = ModuleManager.get().all().size();
 			drawTitle(g, x, top - Ui.px(2), favoritesOnly ? "Favourites" : "Mods", enabledCount() + " of " + n + " enabled", left - sw - x - Ui.px(24));
-			drawCategories(g, x, top + Ui.px(66), w, mx, my);
+			drawCategories(g, x, top + Ui.px(66), mx, my);
 		} else {
 			// Back button, the mod's icon, name and description; Reset on the right.
 			boolean bHover = Widgets.inside(mx, my, x, top, bs, bs);
@@ -528,11 +418,11 @@ public class ClickGuiScreen implements UiScreen {
 			hit(x, top, bs, bs, false, this::closeSettings, null);
 			int ix = x + bs + Ui.px(14);
 			int tile = Ui.px(44);
-			RenderUtils.roundedRect(g, ix, top - Ui.px(2), tile, tile, Ui.px(Theme.RADIUS_LARGE), shown.isEnabled() ? Theme.ACCENT_SOFT : 0x10FFFFFF);
+			RenderUtils.roundedRect(g, ix, top - Ui.px(2), tile, tile, Ui.px(Theme.RADIUS_LARGE), shown.isEnabled() ? Theme.ACCENT : 0x10FFFFFF);
 			Icons.draw(g, shown.icon(), ix + tile / 2, top - Ui.px(2) + tile / 2, Ui.px(26), shown.isEnabled() ? Theme.ICON : Theme.ICON_OFF);
 			int rw = Ui.px(110);
 			int rx = left - rw;
-			Widgets.button(g, rx, top, rw, bs, "Reset", UIFont.BODY, 0xFF22242A, Theme.TEXT, Widgets.inside(mx, my, rx, top, rw, bs));
+			Widgets.button(g, rx, top, rw, bs, "Reset", UIFont.BODY, 0xFF282A34, Theme.TEXT, Widgets.inside(mx, my, rx, top, rw, bs));
 			hit(rx, top, rw, bs, false, () -> {
 				Module m = shown;
 				m.resetToDefaults();
@@ -543,7 +433,7 @@ public class ClickGuiScreen implements UiScreen {
 			drawTitle(g, tx, top - Ui.px(2), shown.name, shown.available() ? shown.description : "Not available on this Minecraft version", rx - tx - Ui.px(20));
 		}
 
-		int contentY = top + (inSettings ? Ui.px(68) : Ui.px(124));
+		int contentY = top + (inSettings ? Ui.px(68) : Ui.px(114));
 		// Cross-fade + slide between the grid and the settings page.
 		float prev = RenderUtils.alpha;
 		clip(g, x - Ui.px(8), contentY, w + Ui.px(16), bottom - contentY);
@@ -558,69 +448,65 @@ public class ClickGuiScreen implements UiScreen {
 		g.endScissor();
 		RenderUtils.alpha = prev;
 		// Fade the list out under the header and at the bottom edge.
-		RenderUtils.verticalGradient(g, x - Ui.px(8), bottom - Ui.px(18), x + w + Ui.px(8), bottom, 0x000D0E11, Colors.withAlpha(Theme.WINDOW_BOTTOM, 0xF0));
+		RenderUtils.verticalGradient(g, x - Ui.px(8), bottom - Ui.px(18), x + w + Ui.px(8), bottom, 0x00131419, Colors.withAlpha(Theme.WINDOW_BOTTOM, 0xF0));
 	}
 
-	/** Segmented category control with a highlight that slides to the selected one. */
-	private void drawCategories(Gfx g, int x, int y, int maxW, double mx, double my) {
-		int h = Ui.px(38), pad = Ui.px(4);
+	/** Category filter chips with a highlight that slides to the selected one. */
+	private void drawCategories(Gfx g, int x, int y, double mx, double my) {
+		int h = Ui.px(34), gap = Ui.px(8), r = Ui.px(Theme.RADIUS);
 		Category[] cats = Category.values();
 		int[] counts = new int[cats.length];
 		for (Module m : ModuleManager.get().all()) counts[m.category.ordinal()]++;
 		int n = cats.length + 1;
 		String[] labels = new String[n], nums = new String[n];
 		int[] widths = new int[n];
-		int total = pad * 2;
 		for (int i = 0; i < n; i++) {
 			labels[i] = i == 0 ? "All" : cats[i - 1].label;
 			nums[i] = String.valueOf(i == 0 ? ModuleManager.get().all().size() : counts[i - 1]);
-			widths[i] = UIFont.SMALL.width(labels[i]) + Ui.px(8) + UIFont.TINY.width(nums[i]) + Ui.px(32);
-			total += widths[i];
+			widths[i] = UIFont.SMALL.width(labels[i]) + Ui.px(6) + UIFont.TINY.width(nums[i]) + Ui.px(24);
 		}
-		RenderUtils.roundedRect(g, x, y, Math.min(maxW, total), h, h / 2, 0x0FFFFFFF);
-		RenderUtils.roundedOutline(g, x, y, Math.min(maxW, total), h, h / 2, 1, 0x10FFFFFF);
 
 		int activeIdx = search.isEmpty() ? (category == null ? 0 : category.ordinal() + 1) : -1;
-		int px = x + pad;
+		int px = x;
 		int ax = px, aw = widths[0];
 		for (int i = 0; i < n; i++) {
 			if (i == activeIdx) {
 				ax = px;
 				aw = widths[i];
 			}
-			px += widths[i];
+			RenderUtils.surface(g, px, y, widths[i], h, r, Theme.CARD_TOP, Theme.CARD_BOTTOM, Theme.BORDER);
+			px += widths[i] + gap;
 		}
 		if (activeIdx >= 0) {
 			pillX = glide(pillX, ax);
 			pillW = pillW <= 0 ? aw : glide(pillW, aw);
-			int ih = h - pad * 2;
-			RenderUtils.surface(g, Math.round(pillX), y + pad, Math.round(pillW), ih, ih / 2, Theme.ACCENT_LIGHT, Theme.ACCENT, 0x40FFFFFF);
+			RenderUtils.roundedRect(g, Math.round(pillX), y, Math.round(pillW), h, r, Theme.ACCENT);
 		}
-		px = x + pad;
+		px = x;
 		for (int i = 0; i < n; i++) {
-			int iw = widths[i], ih = h - pad * 2;
+			int iw = widths[i];
 			boolean on = i == activeIdx;
-			boolean hover = !on && Widgets.inside(mx, my, px, y + pad, iw, ih);
-			if (hover) RenderUtils.roundedRect(g, px, y + pad, iw, ih, ih / 2, 0x0DFFFFFF);
+			boolean hover = !on && Widgets.inside(mx, my, px, y, iw, h);
+			if (hover) RenderUtils.roundedRect(g, px, y, iw, h, r, 0x0DFFFFFF);
 			int col = on ? 0xFFFFFFFF : hover ? Theme.TEXT : Theme.TEXT_MUTED;
-			int lx = px + Ui.px(16);
+			int lx = px + Ui.px(12);
 			UIFont.SMALL.drawMid(g, labels[i], lx, y + h / 2, col);
-			UIFont.TINY.drawMid(g, nums[i], lx + UIFont.SMALL.width(labels[i]) + Ui.px(8), y + h / 2, on ? 0xC0FFFFFF : 0xFF6C6E76);
+			UIFont.TINY.drawMid(g, nums[i], lx + UIFont.SMALL.width(labels[i]) + Ui.px(6), y + h / 2, on ? 0xC0FFFFFF : 0xFF6C6E76);
 			final Category cat = i == 0 ? null : cats[i - 1];
-			hit(px, y + pad, iw, ih, false, () -> {
+			hit(px, y, iw, h, false, () -> {
 				category = cat;
 				search = "";
 				searchFocused = false;
 				scrollTarget = 0;
 			}, null);
-			px += iw;
+			px += iw + gap;
 		}
 	}
 
 	private void drawSearch(Gfx g, int x, int y, int w, int h, double mx, double my) {
 		boolean hover = Widgets.inside(mx, my, x, y, w, h);
-		int r = h / 2;
-		RenderUtils.surface(g, x, y, w, h, r, hover || searchFocused ? 0xFF22242B : 0xFF1B1D22, 0xFF16171B,
+		int r = Ui.px(Theme.RADIUS_LARGE);
+		RenderUtils.surface(g, x, y, w, h, r, Theme.CARD_TOP, Theme.CARD_BOTTOM,
 				searchFocused ? Colors.withAlpha(Theme.ACCENT, 0xB0) : hover ? Theme.BORDER_HOVER : Theme.BORDER);
 		Icons.draw(g, Icon.SEARCH, x + Ui.px(22), y + h / 2, Ui.px(16), searchFocused ? Theme.ACCENT : Theme.TEXT_MUTED);
 		int tx = x + Ui.px(42);
@@ -641,20 +527,12 @@ public class ClickGuiScreen implements UiScreen {
 		});
 	}
 
-	/** 0 -> 1 as card {@code i} fades in after the menu opens (a quick cascade). */
-	private float appear(int i) {
-		if (!Performance.animations()) return 1f;
-		long t = System.currentTimeMillis() - openedAt - Math.min(i, 14) * 22L;
-		float k = Math.max(0f, Math.min(1f, t / 260f));
-		return 1 - (1 - k) * (1 - k) * (1 - k);
-	}
-
 	private void drawModList(Gfx g, int x, int y, int w, int bottom, double mx, double my, boolean interactive) {
 		List<Module> mods = visibleModules();
-		int gap = Ui.px(16);
+		int gap = Ui.px(12);
 		int cols = listView ? 1 : 3;
 		int cardW = (w - gap * (cols - 1) - Ui.px(12)) / cols;
-		int cardH = listView ? Ui.px(76) : Ui.px(188);
+		int cardH = listView ? Ui.px(68) : Ui.px(150);
 		int rows = (mods.size() + cols - 1) / cols;
 		int pad = Ui.px(4);
 		contentH = Math.max(0, rows * (cardH + gap) - gap + pad * 2);
@@ -663,19 +541,14 @@ public class ClickGuiScreen implements UiScreen {
 		if (Math.abs(scrollTarget - scroll) < 0.5) scroll = scrollTarget;
 
 		boolean inArea = Widgets.inside(mx, my, clipX, clipY, clipW, clipH);
-		float base = RenderUtils.alpha;
 		for (int i = 0; i < mods.size(); i++) {
 			int cx = x + (i % cols) * (cardW + gap);
 			int cy = y + pad + (i / cols) * (cardH + gap) - (int) Math.round(scroll);
 			if (cy + cardH < y || cy > bottom) continue;
-			float a = appear(i);
-			RenderUtils.alpha = base * a;
-			cy += Math.round((1 - a) * Ui.px(16));
 			Module m = mods.get(i);
 			if (listView) drawRow(g, m, cx, cy, cardW, cardH, mx, my, inArea && interactive);
 			else drawCard(g, m, cx, cy, cardW, cardH, mx, my, inArea && interactive);
 		}
-		RenderUtils.alpha = base;
 		if (mods.isEmpty()) {
 			int my0 = y + Ui.px(90);
 			Icons.draw(g, favoritesOnly ? Icon.HEART : Icon.SEARCH, x + w / 2, my0, Ui.px(48), 0xFF4A4C54);
@@ -703,30 +576,14 @@ public class ClickGuiScreen implements UiScreen {
 		Animation ta = toggleAnim(m);
 		ta.animateTo(m.isEnabled() ? 1f : 0f);
 		float on = ta.get();
-		y -= Math.round(hv * Ui.px(3)); // lift on hover
-		int r = Ui.px(Theme.RADIUS_CARD);
-
-		if (hv > 0.01f) RenderUtils.shadow(g, x, y, w, h, r, 6, 0.35f * hv);
-		int border = Colors.lerp(Colors.lerp(Theme.BORDER, Theme.BORDER_HOVER, hv), 0x808A63E8, on * 0.75f);
-		// Enabled: the card is lit purple from the top, with a glow behind the icon.
-		RenderUtils.surface(g, x, y, w, h, r, Colors.lerp(Colors.lerp(Theme.CARD_TOP, Theme.CARD_HOVER_TOP, hv), Theme.CARD_ON_TOP, on * 0.9f),
-				Colors.lerp(Colors.lerp(Theme.CARD_BOTTOM, Theme.CARD_HOVER_BOTTOM, hv), Theme.CARD_ON_BOTTOM, on * 0.6f), border);
-		// A soft light under the mouse while hovering (kept inside the card).
-		if (hv > 0.01f && Performance.hoverEffects()) {
-			int sr = Math.min(Ui.px(70), Math.min(w, h) / 2 - 1);
-			int gx = (int) Math.max(x + sr, Math.min(x + w - sr, mx)), gy = (int) Math.max(y + sr, Math.min(y + h - sr, my));
-			RenderUtils.glow(g, gx, gy, sr, Colors.fade(0x2EB49CFF, hv), 6);
-		}
-		int iconY = y + Ui.px(74);
-		if (on > 0.01f) RenderUtils.glow(g, x + w / 2, iconY, Ui.px(58), Colors.fade(0x508A63E8, on), 8);
-		int iconCol = Colors.lerp(Theme.ICON_OFF, Theme.ICON, on);
-		if (!m.available()) iconCol = 0xFF3A3C42;
-		Icons.draw(g, m.icon(), x + w / 2, iconY, Ui.px(62), iconCol);
-
-		chip(g, m.category.label.toUpperCase(Locale.ROOT), x + Ui.px(14), y + Ui.px(14), 0x12FFFFFF, 0xFF8A8C94);
+		int r = Ui.px(Theme.RADIUS_CARD), foot = Ui.px(44), fy = y + h - foot;
+		RenderUtils.surface(g, x, y, w, h, r, Colors.lerp(Theme.CARD_TOP, Theme.CARD_HOVER_TOP, hv),
+				Colors.lerp(Theme.CARD_BOTTOM, Theme.CARD_HOVER_BOTTOM, hv), Colors.lerp(Theme.BORDER, Theme.BORDER_HOVER, hv));
+		Icons.draw(g, m.icon(), x + w / 2, y + (h - foot) / 2, Ui.px(46),
+				m.available() ? Colors.lerp(Theme.ICON_OFF, Theme.ICON, on) : 0xFF3A3C42);
 
 		// Favourite heart, top-right: always shown when set, otherwise only on hover.
-		int hs = Ui.px(18), hx = x + w - Ui.px(26), hy = y + Ui.px(24);
+		int hs = Ui.px(18), hx = x + w - Ui.px(22), hy = y + Ui.px(22);
 		boolean heartHover = hover && Widgets.inside(mx, my, hx - hs, hy - hs, hs * 2, hs * 2);
 		if (m.isFavorite() || hv > 0.01f) {
 			float prev = RenderUtils.alpha;
@@ -736,33 +593,22 @@ public class ClickGuiScreen implements UiScreen {
 			RenderUtils.alpha = prev;
 		}
 
-		// Divider, then name + status on the left and the switch on the right.
-		RenderUtils.rect(g, x + Ui.px(16), y + h - Ui.px(66), x + w - Ui.px(16), y + h - Ui.px(65), 0x0DFFFFFF);
-		int mid = y + h - Ui.px(33);
-		int tw = Widgets.toggleW();
-		int textW = w - tw - Ui.px(48);
-		UIFont.TITLE.draw(g, UIFont.TITLE.trim(m.name, textW), x + Ui.px(18), mid - UIFont.TITLE.size() + Ui.px(1), m.available() ? Theme.TEXT : Theme.TEXT_MUTED);
-		int sy = mid + Ui.px(5);
+		// The name bar: accent while the mod is on. Clicking it switches the mod, the rest opens its settings.
+		boolean footHover = hover && my >= fy;
+		int bar = Colors.lerp(footHover ? 0x1AFFFFFF : 0x0AFFFFFF, footHover ? 0xFF9873F0 : Theme.ACCENT, on);
+		RenderUtils.roundedRect(g, x, fy, w, foot, r, bar, false, false, true, true);
+		int tw = Widgets.toggleW(), pad = Ui.px(14), mid = fy + foot / 2;
 		if (!m.available()) {
-			UIFont.SMALL.draw(g, "Not on this version", x + Ui.px(18), sy, 0xFF6E6E73);
-			if (interactive) {
-				hit(x, y, w, h, true, () -> openSettings(m), null);
-				hit(hx - hs, hy - hs, hs * 2, hs * 2, true, () -> m.setFavorite(!m.isFavorite()), null);
-			}
-			return;
+			UIFont.BODY.drawMid(g, UIFont.BODY.trim(m.name + " (not on this version)", w - pad * 2), x + pad, mid, 0xFF6E6E73);
+		} else {
+			UIFont.BODY.drawMid(g, UIFont.BODY.trim(m.name, w - tw - pad * 3), x + pad, mid, Colors.lerp(Theme.TEXT, 0xFFFFFFFF, on));
+			Widgets.toggle(g, x + w - pad - tw, mid - Widgets.toggleH() / 2, ta, false, Colors.withAlpha(0xFFFFFFFF, 0x55));
 		}
-		int dot = Math.max(2, Ui.px(4));
-		RenderUtils.circle(g, x + Ui.px(18) + dot, sy + UIFont.SMALL.size() / 2, dot, m.isEnabled() ? Theme.ACCENT : 0xFF55575F);
-		UIFont.SMALL.draw(g, m.isEnabled() ? "Enabled" : "Disabled", x + Ui.px(18) + dot * 2 + Ui.px(8), sy, m.isEnabled() ? 0xFFB49CFF : 0xFF7A7C84);
-
-		int tx = x + w - Ui.px(18) - tw, ty = mid - Widgets.toggleH() / 2;
-		Widgets.toggle(g, tx, ty, ta, hover && Widgets.inside(mx, my, tx - Ui.px(6), ty - Ui.px(8), tw + Ui.px(12), Widgets.toggleH() + Ui.px(16)));
-
 		if (!interactive) return;
 		// Order matters: registered later = checked first.
-		hit(x, y, w, h, true, () -> openSettings(m), m::toggle);
+		hit(x, y, w, h, true, () -> openSettings(m), m.available() ? m::toggle : null);
+		if (m.available()) hit(x, fy, w, foot, true, m::toggle, m::toggle);
 		hit(hx - hs, hy - hs, hs * 2, hs * 2, true, () -> m.setFavorite(!m.isFavorite()), null);
-		hit(tx - Ui.px(6), ty - Ui.px(8), tw + Ui.px(12), Widgets.toggleH() + Ui.px(16), true, m::toggle, m::toggle);
 	}
 
 	private void drawRow(Gfx g, Module m, int x, int y, int w, int h, double mx, double my, boolean interactive) {
@@ -774,14 +620,12 @@ public class ClickGuiScreen implements UiScreen {
 		ta.animateTo(m.isEnabled() ? 1f : 0f);
 		float on = ta.get();
 		int r = Ui.px(Theme.RADIUS_CARD);
-		int border = Colors.lerp(Colors.lerp(Theme.BORDER, Theme.BORDER_HOVER, hv), 0x808A63E8, on * 0.6f);
-		RenderUtils.surface(g, x, y, w, h, r, Colors.lerp(Colors.lerp(Theme.CARD_TOP, Theme.CARD_HOVER_TOP, hv), Theme.CARD_ON_TOP, on * 0.6f),
-				Colors.lerp(Colors.lerp(Theme.CARD_BOTTOM, Theme.CARD_HOVER_BOTTOM, hv), Theme.CARD_ON_BOTTOM, on * 0.4f), border);
+		RenderUtils.surface(g, x, y, w, h, r, Colors.lerp(Theme.CARD_TOP, Theme.CARD_HOVER_TOP, hv),
+				Colors.lerp(Theme.CARD_BOTTOM, Theme.CARD_HOVER_BOTTOM, hv), Colors.lerp(Theme.BORDER, Theme.BORDER_HOVER, hv));
 
 		// Icon tile.
 		int tile = Ui.px(48), tlx = x + Ui.px(14), tly = y + (h - tile) / 2;
-		if (on > 0.01f) RenderUtils.glow(g, tlx + tile / 2, tly + tile / 2, Ui.px(34), Colors.fade(0x408A63E8, on), 6);
-		RenderUtils.roundedRect(g, tlx, tly, tile, tile, Ui.px(Theme.RADIUS_LARGE), Colors.lerp(0x10FFFFFF, Theme.ACCENT_SOFT, on));
+		RenderUtils.roundedRect(g, tlx, tly, tile, tile, Ui.px(Theme.RADIUS_LARGE), Colors.lerp(0x10FFFFFF, Theme.ACCENT, on));
 		Icons.draw(g, m.icon(), tlx + tile / 2, tly + tile / 2, Ui.px(28), m.available() ? Colors.lerp(Theme.ICON_OFF, Theme.ICON, on) : 0xFF3A3C42);
 
 		int tw = Widgets.toggleW();
@@ -887,9 +731,8 @@ public class ClickGuiScreen implements UiScreen {
 
 		// Who you are now.
 		int ch = Ui.px(104);
-		RenderUtils.surface(g, x, y, w, ch, Ui.px(Theme.RADIUS_CARD), Theme.CARD_ON_TOP, Theme.CARD_BOTTOM, 0x508A63E8);
+		RenderUtils.surface(g, x, y, w, ch, Ui.px(Theme.RADIUS_CARD), Theme.CARD_TOP, Theme.CARD_BOTTOM, Theme.BORDER);
 		int logo = Math.max(32, Ui.px(56) / 8 * 8);
-		RenderUtils.glow(g, x + Ui.px(24) + logo / 2, y + ch / 2, logo, 0x408A63E8, 6);
 		g.logo(x + Ui.px(24), y + (ch - logo) / 2, logo, Colors.fade(0xFFFFFFFF, RenderUtils.alpha));
 		int tx = x + Ui.px(24) + logo + Ui.px(22);
 		UIFont.TINY.draw(g, "PLAYING AS", tx, y + Ui.px(26), Theme.ACCENT);
@@ -897,7 +740,7 @@ public class ClickGuiScreen implements UiScreen {
 		if (AccountSwitcher.available()) {
 			int rw = Ui.px(130), rh = Ui.px(40), rx = x + w - rw - Ui.px(24), ry = y + (ch - rh) / 2;
 			boolean rHover = Widgets.inside(mx, my, rx, ry, rw, rh);
-			Widgets.button(g, rx, ry, rw, rh, AccountSwitcher.loading() ? "Loading…" : "Refresh", UIFont.BODY, 0xFF22242A, Theme.TEXT, rHover);
+			Widgets.button(g, rx, ry, rw, rh, AccountSwitcher.loading() ? "Loading…" : "Refresh", UIFont.BODY, 0xFF282A34, Theme.TEXT, rHover);
 			hit(rx, ry, rw, rh, false, AccountSwitcher::refresh, null);
 		}
 		y += ch + Ui.px(18);
@@ -1020,17 +863,15 @@ public class ClickGuiScreen implements UiScreen {
 
 		// About card.
 		int ch = Ui.px(140);
-		RenderUtils.surface(g, x, y, w, ch, Ui.px(Theme.RADIUS_CARD), Theme.CARD_ON_TOP, Theme.CARD_BOTTOM, 0x508A63E8);
+		RenderUtils.surface(g, x, y, w, ch, Ui.px(Theme.RADIUS_CARD), Theme.CARD_TOP, Theme.CARD_BOTTOM, Theme.BORDER);
 		int logo = Math.max(32, Ui.px(88) / 8 * 8);
-		RenderUtils.glow(g, x + Ui.px(28) + logo / 2, y + ch / 2, logo, 0x458A63E8, 7);
 		g.logo(x + Ui.px(28), y + (ch - logo) / 2, logo, Colors.fade(0xFFFFFFFF, RenderUtils.alpha));
 		int tx = x + Ui.px(28) + logo + Ui.px(26);
 		UIFont.HUGE.draw(g, "Eclipse Client", tx, y + Ui.px(30), Theme.TEXT);
 		UIFont.BODY.draw(g, "Version " + TatnatClient.VERSION + "   ·   made by tatnat", tx, y + Ui.px(82), Theme.TEXT_MUTED);
 		int yw = Ui.px(240), yh = Ui.px(42), yx = x + w - yw - Ui.px(24), yy = y + (ch - yh) / 2;
 		boolean yHover = Widgets.inside(mx, my, yx, yy, yw, yh);
-		if (yHover) RenderUtils.glow(g, yx + yw / 2, yy + yh / 2, yw / 2 + Ui.px(10), 0x308A63E8, 6);
-		RenderUtils.surface(g, yx, yy, yw, yh, yh / 2, yHover ? Colors.shade(Theme.ACCENT_LIGHT, 1.1f) : Theme.ACCENT_LIGHT, Theme.ACCENT, 0x40FFFFFF);
+		RenderUtils.surface(g, yx, yy, yw, yh, Ui.px(Theme.RADIUS_LARGE), yHover ? 0xFF9873F0 : Theme.ACCENT, yHover ? 0xFF9873F0 : Theme.ACCENT, 0);
 		Icons.draw(g, Icon.YOUTUBE, yx + Ui.px(30), yy + yh / 2, Ui.px(24), 0xFFFFFFFF);
 		UIFont.BODY.drawMid(g, "Subscribe: @tatnatmc", yx + Ui.px(52), yy + yh / 2, 0xFFFFFFFF);
 		hit(yx, yy, yw, yh, false, () -> TatnatClient.game().openUrl(YOUTUBE), null);
@@ -1048,8 +889,8 @@ public class ClickGuiScreen implements UiScreen {
 			String label = bindingMenuKey ? "..." : ClientOptions.INSTANCE.menuKey.keyName();
 			int kw = Math.max(Ui.px(110), UIFont.BODY.width(label) + Ui.px(28)), kh = Ui.px(34);
 			int kx = x + w - Ui.px(20) - kw, ky = y + (rh - kh) / 2;
-			RenderUtils.surface(g, kx, ky, kw, kh, Ui.px(Theme.RADIUS), bindingMenuKey ? Theme.ACCENT_LIGHT : 0xFF2A2C33,
-					bindingMenuKey ? Theme.ACCENT : 0xFF22242A, bindingMenuKey ? 0x60FFFFFF : Theme.BORDER);
+			RenderUtils.surface(g, kx, ky, kw, kh, Ui.px(Theme.RADIUS), bindingMenuKey ? Theme.ACCENT_LIGHT : 0xFF282A34,
+					bindingMenuKey ? Theme.ACCENT : 0xFF282A34, bindingMenuKey ? 0x60FFFFFF : Theme.BORDER);
 			UIFont.BODY.drawCentered(g, label, kx + kw / 2, ky + (kh - UIFont.BODY.size()) / 2, bindingMenuKey ? 0xFFFFFFFF : Theme.TEXT);
 			hit(x, y, w, rh, false, () -> bindingMenuKey = !bindingMenuKey, null);
 			y += rh + Ui.px(8);
@@ -1091,7 +932,7 @@ public class ClickGuiScreen implements UiScreen {
 		y += Ui.px(10);
 		int bw = Ui.px(220), bh = Ui.px(44);
 		boolean h1 = Widgets.inside(mx, my, x, y, bw, bh);
-		Widgets.button(g, x, y, bw, bh, "Reset HUD layout", UIFont.BODY, 0xFF22242A, Theme.TEXT, h1);
+		Widgets.button(g, x, y, bw, bh, "Reset HUD layout", UIFont.BODY, 0xFF282A34, Theme.TEXT, h1);
 		hit(x, y, bw, bh, false, () -> {
 			for (HudModule m : ModuleManager.get().hud()) {
 				m.resetPosition();
@@ -1103,7 +944,7 @@ public class ClickGuiScreen implements UiScreen {
 		int bx2 = x + bw + Ui.px(12);
 		boolean h2 = Widgets.inside(mx, my, bx2, y, bw, bh);
 		Widgets.button(g, bx2, y, bw, bh, confirming ? "Click again to confirm" : "Reset all mods", UIFont.BODY,
-				confirming ? Theme.ACCENT : 0xFF22242A, Theme.TEXT, h2);
+				confirming ? Theme.ACCENT : 0xFF282A34, Theme.TEXT, h2);
 		hit(bx2, y, bw, bh, false, () -> {
 			if (System.currentTimeMillis() - confirmResetAll < 3000) {
 				for (Module m : ModuleManager.get().all()) m.resetToDefaults();
@@ -1149,7 +990,6 @@ public class ClickGuiScreen implements UiScreen {
 	@Override
 	public boolean mouseClicked(double mx, double my, int button) {
 		if (closing) return true;
-		if (Performance.animations()) ripples.add(new double[] {mx, my, seconds()});
 
 		// A key listener / text field that is capturing gets first go (it may bind mouse buttons).
 		if (settingsVisible()) {

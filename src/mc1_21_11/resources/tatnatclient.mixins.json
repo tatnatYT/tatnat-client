@@ -8,6 +8,8 @@
 		"OverlayMixins$ItemFlatState",
 		"OverlayMixins$HideBars",
 		"OverlayMixins$DeathCoords",
+		"OverlayMixins$DarkAdvancements",
+		"OverlayMixins$DarkAdvancementTab",
 		"PostEffectAccess",
 		"OverlayMixins$Boss",
 		"OverlayMixins$Subtitles",

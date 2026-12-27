@@ -185,7 +185,8 @@ public final class OverlayMixins {
 
 		@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;renderBg(Lcom/mojang/blaze3d/vertex/PoseStack;FII)V", shift = At.Shift.AFTER), require = 0)
 		private void tatnat$dark_render(com.mojang.blaze3d.vertex.PoseStack g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
-			if (com.tatnat.client.modules.impl.visual.DarkMode.on()) net.minecraft.client.gui.GuiComponent.fill(g, leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, com.tatnat.client.modules.impl.visual.DarkMode.overlay());
+			if (com.tatnat.client.modules.impl.visual.DarkMode.on()) for (int[] r : com.tatnat.client.modules.impl.visual.DarkMode.panels(leftPos, topPos, imageWidth, imageHeight, (Object) this instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen))
+				net.minecraft.client.gui.GuiComponent.fill(g, r[0], r[1], r[2], r[3], com.tatnat.client.modules.impl.visual.DarkMode.overlay());
 		}
 
 		@org.spongepowered.asm.mixin.injection.ModifyArg(method = "renderLabels", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;draw(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/network/chat/Component;FFI)I"), index = 4, require = 0)

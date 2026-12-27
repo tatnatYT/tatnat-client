@@ -185,12 +185,14 @@ public final class OverlayMixins {
 
 		@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;renderBg(Lnet/minecraft/client/gui/GuiGraphics;FII)V", shift = At.Shift.AFTER), require = 0)
 		private void tatnat$dark_render(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
-			if (com.tatnat.client.modules.impl.visual.DarkMode.on()) g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, com.tatnat.client.modules.impl.visual.DarkMode.overlay());
+			if (com.tatnat.client.modules.impl.visual.DarkMode.on()) for (int[] r : com.tatnat.client.modules.impl.visual.DarkMode.panels(leftPos, topPos, imageWidth, imageHeight, (Object) this instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen))
+				g.fill(r[0], r[1], r[2], r[3], com.tatnat.client.modules.impl.visual.DarkMode.overlay());
 		}
 
 		@Inject(method = "renderBackground", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;renderBg(Lnet/minecraft/client/gui/GuiGraphics;FII)V", shift = At.Shift.AFTER), require = 0)
 		private void tatnat$dark_renderBackground(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
-			if (com.tatnat.client.modules.impl.visual.DarkMode.on()) g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, com.tatnat.client.modules.impl.visual.DarkMode.overlay());
+			if (com.tatnat.client.modules.impl.visual.DarkMode.on()) for (int[] r : com.tatnat.client.modules.impl.visual.DarkMode.panels(leftPos, topPos, imageWidth, imageHeight, (Object) this instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen))
+				g.fill(r[0], r[1], r[2], r[3], com.tatnat.client.modules.impl.visual.DarkMode.overlay());
 		}
 
 		@org.spongepowered.asm.mixin.injection.ModifyArg(method = "renderLabels", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIIZ)I"), index = 4, require = 0)

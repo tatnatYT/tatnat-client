@@ -5,7 +5,7 @@ import com.tatnat.client.modules.Module;
 import com.tatnat.client.modules.settings.BooleanSetting;
 import com.tatnat.client.modules.settings.SliderSetting;
 
-/** A dark advancements screen: the window and the tab backgrounds drawn in dark charcoal (1.17 - 1.21.5). */
+/** A dark advancements screen: the window and the tab backgrounds drawn in dark charcoal (1.17 - 1.21.11). */
 public class CustomAdvancements extends Module {
 	private static CustomAdvancements instance;
 
@@ -24,5 +24,15 @@ public class CustomAdvancements extends Module {
 
 	public static float shade() {
 		return 1f - instance.darkness.floatValue() / 100f;
+	}
+
+	/** Charcoal at the chosen strength (1.21.6+ lays this over the parts instead of tinting them). */
+	public static int overlay() {
+		return Math.round(255 * (1f - shade())) << 24 | 0x1E1E22;
+	}
+
+	/** The window's frame (252 x 140) around the 234 x 113 view. */
+	public static int[][] frame(int x, int y) {
+		return DarkMode.around(x, y, 252, 140, 9, 18, 243, 131);
 	}
 }

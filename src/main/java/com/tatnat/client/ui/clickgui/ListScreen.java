@@ -106,7 +106,6 @@ public abstract class ListScreen implements UiScreen {
 		int wr = Ui.px(Theme.RADIUS_WINDOW);
 		RenderUtils.shadow(g, px, py, pw, ph, wr, 14, 0.6f);
 		RenderUtils.roundedGradient(g, px, py, pw, ph, wr, Theme.WINDOW_TOP, Theme.WINDOW_BOTTOM);
-		RenderUtils.glow(g, px + Ui.px(100), py + Ui.px(50), Ui.px(200), 0x188A63E8, 8);
 		RenderUtils.roundedOutline(g, px, py, pw, ph, wr, 1, Theme.BORDER);
 		RenderUtils.rect(g, px + wr, py + 1, px + pw - wr, py + 2, 0x14FFFFFF);
 
@@ -120,7 +119,7 @@ public abstract class ListScreen implements UiScreen {
 
 		// Search box (always typing into it).
 		int sy = py + Ui.px(92), sh = Ui.px(42);
-		RenderUtils.surface(g, x, sy, w, sh, sh / 2, 0xFF22242B, 0xFF16171B, Colors.withAlpha(Theme.ACCENT, 0xB0));
+		RenderUtils.surface(g, x, sy, w, sh, Ui.px(Theme.RADIUS_LARGE), Theme.CARD_TOP, Theme.CARD_BOTTOM, Colors.withAlpha(Theme.ACCENT, 0xB0));
 		com.tatnat.client.ui.render.Icons.draw(g, com.tatnat.client.ui.render.Icons.Icon.SEARCH, x + Ui.px(22), sy + sh / 2, Ui.px(16), Theme.ACCENT);
 		String shown = search.isEmpty() ? "Type to search…" : search + (System.currentTimeMillis() / 500 % 2 == 0 ? "_" : "");
 		UIFont.BODY.drawMid(g, shown, x + Ui.px(44), sy + sh / 2, search.isEmpty() ? 0xFF7A7C84 : Theme.TEXT);

@@ -18,8 +18,8 @@ import com.tatnat.client.modules.ModuleManager;
  * Ends with "[allcheck] done".
  */
 public final class DevAllCheck {
-	/** Mods that take over the camera or the whole screen; checked on their own at the end. */
-	private static final Set<String> LATER = new HashSet<>(Arrays.asList("Autohide HUD", "UI Scaling", "Color Saturation"));
+	/** Mods that take over the camera, the whole screen or hide something another check looks at. */
+	private static final Set<String> LATER = new HashSet<>(Arrays.asList("Autohide HUD", "UI Scaling", "Color Saturation", "Inventory"));
 
 	/** "allcheck:Name|Name" limits the run to those mods (to find which one causes a problem). */
 	private static final Set<String> ONLY = new HashSet<>();

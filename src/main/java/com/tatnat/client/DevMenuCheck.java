@@ -27,8 +27,8 @@ public final class DevMenuCheck {
 		add(2, () -> MainMenu.last.keyPressed(com.tatnat.client.util.KeyCodes.RIGHT, false));
 		add(7, () -> shot("menu-02-swapping"));
 		add(30, () -> shot("menu-03-swapped"));
-		for (String[] b : new String[][] {{"SINGLEPLAYER", "menu-04-singleplayer"}, {"MULTIPLAYER", "menu-05-multiplayer"},
-				{"Options", "menu-06-options"}, {"Accounts", "menu-07-accounts"}, {"ECLIPSE MODS", "menu-08-eclipse-mods"}}) {
+		for (String[] b : new String[][] {{"Singleplayer", "menu-04-singleplayer"}, {"Multiplayer", "menu-05-multiplayer"},
+				{"Options", "menu-06-options"}, {"Accounts", "menu-07-accounts"}, {"Eclipse Mods", "menu-08-eclipse-mods"}}) {
 			add(3, () -> TatnatClient.game().openScreen(MainMenu.last == null ? new MainMenu() : MainMenu.last));
 			add(10, () -> log("click " + b[0] + ": " + MainMenu.last.devClick(b[0])));
 			add(25, () -> shot(b[1]));

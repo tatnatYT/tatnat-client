@@ -149,12 +149,14 @@ public final class OverlayMixins {
 
 		@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;renderBg(Lnet/minecraft/client/gui/GuiGraphics;FII)V", shift = At.Shift.AFTER), require = 0)
 		private void tatnat$dark_render(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
-			if (com.tatnat.client.modules.impl.visual.DarkMode.on()) g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, com.tatnat.client.modules.impl.visual.DarkMode.overlay());
+			if (com.tatnat.client.modules.impl.visual.DarkMode.on()) for (int[] r : com.tatnat.client.modules.impl.visual.DarkMode.panels(leftPos, topPos, imageWidth, imageHeight, (Object) this instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen))
+				g.fill(r[0], r[1], r[2], r[3], com.tatnat.client.modules.impl.visual.DarkMode.overlay());
 		}
 
 		@Inject(method = "renderBackground", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;renderBg(Lnet/minecraft/client/gui/GuiGraphics;FII)V", shift = At.Shift.AFTER), require = 0)
 		private void tatnat$dark_renderBackground(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
-			if (com.tatnat.client.modules.impl.visual.DarkMode.on()) g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, com.tatnat.client.modules.impl.visual.DarkMode.overlay());
+			if (com.tatnat.client.modules.impl.visual.DarkMode.on()) for (int[] r : com.tatnat.client.modules.impl.visual.DarkMode.panels(leftPos, topPos, imageWidth, imageHeight, (Object) this instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen))
+				g.fill(r[0], r[1], r[2], r[3], com.tatnat.client.modules.impl.visual.DarkMode.overlay());
 		}
 
 		@org.spongepowered.asm.mixin.injection.ModifyArg(method = "renderLabels", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIIZ)I"), index = 4, require = 0)
@@ -189,6 +191,28 @@ public final class OverlayMixins {
 		@org.spongepowered.asm.mixin.injection.ModifyArg(method = "renderLabels", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIIZ)V"), index = 4, require = 0)
 		private int tatnat$label1(int color) {
 			return com.tatnat.client.modules.impl.visual.DarkMode.on() ? com.tatnat.client.modules.impl.visual.DarkMode.label(color) : color;
+		}
+	}
+	/** Custom Advancements: the window frame goes dark under its title, tabs and icons stay as they are. */
+	@Mixin(net.minecraft.client.gui.screens.advancements.AdvancementsScreen.class)
+	public static class DarkAdvancements {
+		@Inject(method = "renderWindow", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIIZ)V"), require = 0)
+		private void tatnat$darkFrame(net.minecraft.client.gui.GuiGraphics g, int x, int y, int mouseX, int mouseY, CallbackInfo ci) {
+			if (!com.tatnat.client.modules.impl.visual.CustomAdvancements.dark()) return;
+			for (int[] r : com.tatnat.client.modules.impl.visual.CustomAdvancements.frame(x, y)) g.fill(r[0], r[1], r[2], r[3], com.tatnat.client.modules.impl.visual.CustomAdvancements.overlay());
+		}
+
+		@org.spongepowered.asm.mixin.injection.ModifyArg(method = "renderWindow", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIIZ)V"), index = 4, require = 0)
+		private int tatnat$lightTitle(int color) {
+			return com.tatnat.client.modules.impl.visual.CustomAdvancements.dark() ? com.tatnat.client.modules.impl.visual.DarkMode.label(color) : color;
+		}
+	}
+	/** Custom Advancements: the tab's background goes dark before the lines and icons are drawn on it. */
+	@Mixin(net.minecraft.client.gui.screens.advancements.AdvancementTab.class)
+	public static class DarkAdvancementTab {
+		@Inject(method = "drawContents", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/advancements/AdvancementWidget;drawConnectivity(Lnet/minecraft/client/gui/GuiGraphics;IIZ)V", ordinal = 0), require = 0)
+		private void tatnat$darkTab(net.minecraft.client.gui.GuiGraphics g, int x, int y, CallbackInfo ci) {
+			if (com.tatnat.client.modules.impl.visual.CustomAdvancements.dark()) g.fill(0, 0, 234, 113, com.tatnat.client.modules.impl.visual.CustomAdvancements.overlay());
 		}
 	}
 	/** Death Info: where you died, on the death screen. */

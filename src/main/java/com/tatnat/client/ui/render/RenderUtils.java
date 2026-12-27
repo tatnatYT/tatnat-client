@@ -167,33 +167,6 @@ public final class RenderUtils {
 	}
 
 	/**
-	 * Soft round glow: {@code layers} discs, each smaller and adding a little more of
-	 * {@code color}, so it fades out towards the edge. Cheap (no anti-aliased edge pixels).
-	 */
-	public static void glow(Gfx g, int cx, int cy, int radius, int color, int layers) {
-		if (!com.tatnat.client.modules.Performance.shadows() || radius <= 0) return;
-		int a = Colors.alpha(color);
-		for (int i = 0; i < layers; i++) {
-			int r = Math.max(1, Math.round(radius * (1f - i / (float) layers)));
-			disc(g, cx, cy, r, Colors.withAlpha(color, Math.max(1, a / layers)));
-		}
-	}
-
-	/**
-	 * A filled disc from horizontal bands. Bands get taller as the disc grows (a glow layer
-	 * doesn't need crisp edges), so even a big glow is a few dozen fills.
-	 */
-	private static void disc(Gfx g, int cx, int cy, int r, int color) {
-		int step = Math.max(1, r / 12);
-		for (int dy = -r; dy < r; dy += step) {
-			int h = Math.min(step, r - dy);
-			float mid = dy + h / 2f;
-			int half = (int) Math.round(Math.sqrt(Math.max(0, r * (double) r - mid * mid)));
-			if (half > 0) rect(g, cx - half, cy + dy, cx + half, cy + dy + h, color);
-		}
-	}
-
-	/**
 	 * A rounded rectangle filled with a top-to-bottom gradient (opaque colours look best: the
 	 * caps and the gradient band overlap by one radius).
 	 */

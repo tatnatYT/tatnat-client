@@ -122,10 +122,11 @@ public class PackDisplay extends HudModule {
 				if (!all.on()) break;
 			}
 		}
-		if (ids.isEmpty()) ids.add("");
+		boolean none = ids.isEmpty();
+		if (none) ids.add("");
 
 		int pad = background.on() ? 4 : 0;
-		boolean showIcon = icons.on();
+		boolean showIcon = icons.on() && !none; // no pack, no picture
 		int textX = pad + (showIcon ? ICON + 5 : 0);
 		// Lay out first so the background can go underneath.
 		List<List<String>> texts = new ArrayList<>();
