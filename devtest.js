@@ -39,9 +39,9 @@ fs.rmSync(path.join(run, 'world', 'playerdata'), { recursive: true, force: true 
 fs.rmSync(path.join(run, 'world', 'players'), { recursive: true, force: true }); // 26.x
 
 const java = path.join((t.java >= 25 && process.env.JAVA25_HOME) || process.env.JAVA_HOME, 'bin', 'java.exe');
-const wrapper = ['-cp', path.join(__dirname, 'gradle', 'wrapper', 'gradle-wrapper.jar'), 'org.gradle.wrapper.GradleWrapperMain'];
+const wrapper = ['-cp', path.join(__dirname, 'gradle', t.wrapper || 'wrapper', 'gradle-wrapper.jar'), 'org.gradle.wrapper.GradleWrapperMain'];
 const props2 = [`-Pminecraft_version=${t.mc}`, `-Pminecraft_dependency=${t.dep}`, `-Pplatform_source=${t.src}`,
-  `-Pjava_version=${t.java}`, `-Pfabric_api_version=${t.api}`,
+  `-Pjava_version=${t.java}`, `-Pfabric_api_version=${t.api}`, ...(t.loom ? [`-Ploom_version=${t.loom}`, `-Ploader_version=${t.loader}`] : []),
   ...(t.java === 8 && process.env.JAVA8_HOME ? [`-Porg.gradle.java.installations.paths=${process.env.JAVA8_HOME}`, '-Porg.gradle.java.installations.auto-download=false'] : [])];
 
 const audit = mode === 'audit';

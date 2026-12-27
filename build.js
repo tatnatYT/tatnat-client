@@ -19,14 +19,14 @@ if (!list.length) {
 // are passed as-is instead of being read as redirects by cmd.exe.
 // Java 25 targets (26.x) build with JAVA25_HOME when set; everything else with JAVA_HOME.
 const javaFor = t => path.join((t.java >= 25 && process.env.JAVA25_HOME) || process.env.JAVA_HOME || '', 'bin', process.platform === 'win32' ? 'java.exe' : 'java');
-const wrapper = ['-cp', path.join(__dirname, 'gradle', 'wrapper', 'gradle-wrapper.jar'), 'org.gradle.wrapper.GradleWrapperMain'];
+const wrapper = t => ['-cp', path.join(__dirname, 'gradle', t.wrapper || 'wrapper', 'gradle-wrapper.jar'), 'org.gradle.wrapper.GradleWrapperMain'];
 const failed = [];
 for (const t of list) {
   console.log(`\n=== ${t.mc} (${t.src}, supports ${t.dep}) ===`);
   const args = [task, '--no-daemon', '-q',
     `-Pminecraft_version=${t.mc}`, `-Pminecraft_dependency=${t.dep}`, `-Pplatform_source=${t.src}`,
-    `-Pjava_version=${t.java}`, `-Pfabric_api_version=${t.api}`, ...extra];
-  const r = spawnSync(javaFor(t), [...wrapper, ...args], { cwd: __dirname, stdio: 'inherit' });
+    `-Pjava_version=${t.java}`, `-Pfabric_api_version=${t.api}`, ...(t.loom ? [`-Ploom_version=${t.loom}`, `-Ploader_version=${t.loader}`] : []), ...extra];
+  const r = spawnSync(javaFor(t), [...wrapper(t), ...args], { cwd: __dirname, stdio: 'inherit' });
   if (r.status !== 0) failed.push(t.mc);
 }
 if (failed.length) {

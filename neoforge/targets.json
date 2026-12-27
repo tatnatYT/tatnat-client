@@ -1,4 +1,5 @@
 { "targets": [
+    { "mc": "26.4.1", "mcRange": "[26.4,26.5)", "neoforge": "26.4.1.7-beta", "neoRange": "[26.4,26.5)", "src": "mc26_4", "java": 25 },
     { "mc": "26.3", "mcRange": "[26.3,26.4)", "neoforge": "26.3.0.51-beta", "neoRange": "[26.3,26.4)", "src": "mc26_3", "java": 25 },
     { "mc": "26.2", "mcRange": "[26.2,26.3)", "neoforge": "26.2.0.88", "neoRange": "[26.2,26.3)", "src": "mc26_2", "java": 25 },
     { "mc": "26.1.2", "mcRange": "[26.1,26.2)", "neoforge": "26.1.2.114", "neoRange": "[26.1,26.2)", "src": "mc26_1", "java": 25 },

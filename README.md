@@ -9,10 +9,10 @@ The launcher adds it automatically; you don't need to install it yourself.
 
 | Loader | Minecraft |
 |---|---|
-| Fabric | 1.14.4 – 26.3 |
+| Fabric | 1.14.4 – 26.4 |
 | Legacy Fabric | 1.8.9 |
 | Forge | 1.8.9, 1.20.1 |
-| NeoForge | 1.21.1 – 26.3 |
+| NeoForge | 1.20.2 – 26.4 |
 
 ## Layout
 
