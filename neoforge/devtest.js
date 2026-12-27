@@ -31,8 +31,9 @@ fs.rmSync(path.join(run, 'world', 'playerdata'), { recursive: true, force: true 
 
 const java = path.join(process.env.JAVA_HOME, 'bin', 'java.exe');
 const wrapper = ['-cp', path.join(__dirname, '..', 'gradle', 'wrapper', 'gradle-wrapper.jar'), 'org.gradle.wrapper.GradleWrapperMain'];
-const props = [`-Pminecraft_version=${t.mc}`, `-Pminecraft_range=${t.mcRange}`, `-Pneoforge_version=${t.neoforge}`,
-  `-Pneoforge_range=${t.neoRange}`, `-Pplatform_source=${t.src}`];
+const props = [`-Porg.gradle.java.installations.paths=${[process.env.JAVA25_HOME, process.env.JAVA_HOME, process.env.JAVA17_HOME].filter(Boolean).join(",")}`,
+  `-Pminecraft_version=${t.mc}`, `-Pminecraft_range=${t.mcRange}`, `-Pneoforge_version=${t.neoforge}`,
+  `-Pneoforge_range=${t.neoRange}`, `-Pplatform_source=${t.src}`, `-Pjava_version=${t.java}`];
 
 const serverLog = path.join(__dirname, 'build', `server-${version}.log`);
 const log = fs.openSync(serverLog, 'w');

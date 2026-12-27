@@ -8,7 +8,7 @@ version = "${version}"
 displayName = "Eclipse Client"
 authors = "tatnat"
 description = "The in-game side of the Eclipse Client launcher: a Right Shift mod menu, a drag-and-drop HUD editor and PvP / quality-of-life mods."
-logoFile = "assets/tatnatclient/icon.png"
+${logo_key} = "assets/tatnatclient/icon.png"
 displayURL = "https://www.youtube.com/@tatnatmc"
 
 [[mixins]]
